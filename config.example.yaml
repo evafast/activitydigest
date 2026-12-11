@@ -6,32 +6,93 @@ location:
   state: "MA"
   # Approximate search radius in miles (not driving time).
   radius: 100
+  # Used to work out the local Saturday/Sunday window.
+  timezone: "America/New_York"
 
 # Ticketmaster Discovery API (free tier, instant signup):
 # https://developer.ticketmaster.com/product/discovery-api/
+# The TICKETMASTER_API_KEY environment variable overrides api_key.
 ticketmaster:
   api_key: "YOUR_TICKETMASTER_API_KEY"
   # Ticketmaster "segment/genre" classification for family-friendly events
   classification: "Miscellaneous,Family"
 
-# Optional: Greater Boston library, parks, and city RSS/iCal feeds.
+# Optional: Greater Boston library, parks, and city event sources.
+# RSS items need an event date (pubDate, an event-start field, or a <time> tag
+# in the item); iCal (.ics) feeds work too, including recurring events.
+# URL placeholders (YYYY-MM-DD): {saturday} and {sunday} ask the server for
+# just this weekend; {date} fetches the URL once for each day.
+# type: "events_page" scrapes a Drupal events listing page for sites with no
+# feed; type: "events_connector" queries an MCP events connector (see the
+# Wicked Boston Events entry).
 feeds:
-  - name: "Cambridge Public Library"
-    url: "https://www.cambridgema.gov/events/rss.aspx"
-  - name: "Boston Parks & Rec"
-    url: "https://www.boston.gov/events/rss"
+  # --- Boston ---
+  - name: "City of Boston"
+    url: "https://www.boston.gov/rss/events"
+    # boston.gov writes local times with a stray "Z" (UTC) suffix.
+    time_tag_is_local: true
+  # All branches, limited to the "Children (Birth-Age 5)" and "Families"
+  # audiences. The feed returns at most 25 items, so keep the filter.
+  - name: "Boston Public Library"
+    url: "https://gateway.bibliocommons.com/v2/libraries/bpl/rss/events?startDate={saturday}&endDate={sunday}&audiences=57f66113863736755f79b0c3,57f66113863736755f79b0ca"
+
+  # --- Cambridge ---
+  # City events calendar; already includes every Cambridge Public Library event.
+  - name: "City of Cambridge"
+    url: "https://www.cambridgema.gov/CityCalendar.ics"
+
+  # --- Somerville ---
+  # No feed: scrapes the city's events page, one day at a time.
+  - name: "City of Somerville"
+    url: "https://www.somervillema.gov/events?event_date={date}"
+    type: "events_page"
   - name: "Somerville Public Library"
     url: "https://somervillepubliclibrary.assabetinteractive.com/calendar/upcoming-events.rss"
+
+  # --- Towns bordering Boston (public libraries) ---
+  - name: "Brookline Public Library"
+    url: "https://brooklinelibrary.libcal.com/ical_subscribe.php?src=p&cid=20102"
+  - name: "Newton Free Library"
+    url: "https://newtonfreelibrary.libcal.com/ical_subscribe.php?src=p&cid=3836"
+  - name: "Watertown Free Public Library"
+    url: "https://watertownlib.assabetinteractive.com/calendar/upcoming-events.rss"
+  - name: "Everett Public Libraries"
+    url: "https://everettpubliclibraries.assabetinteractive.com/calendar/upcoming-events.rss"
+  - name: "Revere Public Library"
+    url: "https://reverepubliclibrary.assabetinteractive.com/calendar/upcoming-events.rss"
+  - name: "Winthrop Public Library"
+    url: "https://winthroppubliclibrary.assabetinteractive.com/calendar/upcoming-events.rss"
+  - name: "Thomas Crane Public Library (Quincy)"
+    url: "https://thomascranelibrary.assabetinteractive.com/calendar/upcoming-events.rss"
+  - name: "Milton Public Library"
+    url: "https://miltonlibrary.libcal.com/ical_subscribe.php?src=p&cid=20657"
+  - name: "Needham Free Public Library"
+    url: "https://needhamma.assabetinteractive.com/calendar/upcoming-events.rss"
+
+  # --- Other nearby ---
   - name: "Medford Public Library"
     url: "https://medfordlibrary.assabetinteractive.com/calendar/upcoming-events.rss"
   - name: "Malden Public Library"
-    url: "https://maldenlibrary.assabetinteractive.com/calendar/upcoming-events.rss"
-  - name: "City of Somerville"
-    url: "https://www.somervillema.gov/events/feed.xml"
+    url: "https://maldenpubliclibrary.assabetinteractive.com/calendar/upcoming-events.rss"
+
+  # --- Aggregator ---
+  # Wicked Boston Events gathers hundreds of venue calendars (Children's
+  # Museum, MFA, Puppet Showplace, Eventbrite, Macaroni KID...). This uses its
+  # free, read-only MCP connector; its terms allow personal and AI-assistant
+  # use with a link back to each event. Keep it last: events it shares with the
+  # feeds above are dropped as duplicates, keeping the fuller original.
+  - name: "Wicked Boston Events"
+    type: "events_connector"
+    url: "https://mcp.nycfunevents.com/mcp"
+    city: "boston"
+    category: "family"
+    # One query per day per area (each returns at most 50 events).
+    areas: ["boston", "cambridge", "somerville"]
 
 # Rough age range this digest is curated for (used in the Claude scoring prompt)
 child_age_range: "2-4 years old (toddler)"
 
+# DIGEST_EMAIL_TO overrides email.to.
 email:
   to: "you@example.com"
   from_name: "Weekend Events Digest"

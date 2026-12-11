@@ -15,43 +15,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Build config.yaml from repo variables + secrets
-        run: |
-          cat > config.yaml << EOF
-          location:
-            city: "${{ vars.EVENT_CITY || 'Somerville' }}"
-            state: "${{ vars.EVENT_STATE || 'MA' }}"
-            radius: ${{ vars.EVENT_RADIUS || 100 }}
-          ticketmaster:
-            api_key: "${{ secrets.TICKETMASTER_API_KEY }}"
-            classification: "Miscellaneous,Family"
-          feeds:
-            - name: "Cambridge Public Library"
-              url: "https://www.cambridgema.gov/events/rss.aspx"
-            - name: "Boston Parks & Rec"
-              url: "https://www.boston.gov/events/rss"
-            - name: "Somerville Public Library"
-              url: "https://somervillepubliclibrary.assabetinteractive.com/calendar/upcoming-events.rss"
-            - name: "Medford Public Library"
-              url: "https://medfordlibrary.assabetinteractive.com/calendar/upcoming-events.rss"
-            - name: "Malden Public Library"
-              url: "https://maldenlibrary.assabetinteractive.com/calendar/upcoming-events.rss"
-            - name: "City of Somerville"
-              url: "https://www.somervillema.gov/events/feed.xml"
-          child_age_range: "${{ vars.CHILD_AGE_RANGE || '2-4 years old (toddler)' }}"
-          email:
-            to: "${{ secrets.DIGEST_EMAIL_TO }}"
-            from_name: "Weekend Events Digest"
-          max_events: 8
-          EOF
+      # Feeds and defaults come from the example config; secrets and
+      # overrides come in as environment variables, never written to disk.
+      - name: Use example config
+        run: cp config.example.yaml config.yaml
 
       - name: Run digest pipeline
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          DIGEST_EMAIL_TO: ${{ secrets.DIGEST_EMAIL_TO }}
+          EVENT_CITY: ${{ vars.EVENT_CITY }}
+          EVENT_STATE: ${{ vars.EVENT_STATE }}
+          EVENT_RADIUS: ${{ vars.EVENT_RADIUS }}
+          CHILD_AGE_RANGE: ${{ vars.CHILD_AGE_RANGE }}
         run: python main.py
